@@ -1,0 +1,46 @@
+# Ultralytics YOLO , AGPL-3.0 license
+# YOLOv8-Star-ScConv (CVPR 2023 + CVPR 2024)
+# Backbone: StarNet + SPD-Conv
+# Neck: ScConv (Spatial/Channel Reconstruction) + EMA
+
+# Parameters
+nc: 80  # number of classes
+scales: 
+  n: [0.33, 0.25, 1024] 
+
+# Backbone (StarNet + SPD-Conv)
+backbone:
+  - [-1, 1, Conv, [64, 3, 2]]
+  - [-1, 1, SPDConv, [128]]
+  - [-1, 3, C2f_Star, [128, True]] # StarNet
+  - [-1, 1, SPDConv, [256]]
+  - [-1, 6, C2f_Star, [256, True]] # StarNet
+  - [-1, 1, SPDConv, [512]]
+  - [-1, 6, C2f_Star, [512, True]] # StarNet
+  - [-1, 1, SPDConv, [1024]]
+  - [-1, 3, C2f_Star, [1024, True]] # StarNet
+  - [-1, 1, SPPF, [1024, 5]]
+
+# Head (ScConv + EMA)
+head:
+  - [-1, 1, nn.Upsample, [None, 2, 'nearest']] # 回归稳健的上采样
+  - [[-1, 6], 1, Concat, [1]]
+  - [-1, 3, C2f_ScConv, [512]] # 12. 【Neck 创新】换成 ScConv
+  - [-1, 1, EMA, [512]]
+
+  - [-1, 1, nn.Upsample, [None, 2, 'nearest']]
+  - [[-1, 4], 1, Concat, [1]]
+  - [-1, 3, C2f_ScConv, [256]] # 16. 【Neck 创新】换成 ScConv
+  - [-1, 1, EMA, [256]]
+
+  - [-1, 1, Conv, [256, 3, 2]]
+  - [[-1, 13], 1, Concat, [1]]
+  - [-1, 3, C2f_ScConv, [512]] # 20. 【Neck 创新】换成 ScConv
+  - [-1, 1, EMA, [512]]
+
+  - [-1, 1, Conv, [512, 3, 2]]
+  - [[-1, 9], 1, Concat, [1]]
+  - [-1, 3, C2f_ScConv, [1024]] # 24. 【Neck 创新】换成 ScConv
+  - [-1, 1, EMA, [1024]]
+
+  - [[17, 21, 25], 1, Detect, [nc]]
